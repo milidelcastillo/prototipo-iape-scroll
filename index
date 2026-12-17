@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IApe · Historial one scroll</title>
+<meta name="claude:search" content="Prototipo navegable de un asistente conversacional móvil con historial en un solo hilo. Se envía un mensaje, se cargan conversaciones anteriores con un botón y luego deslizando hacia abajo, y desde el menú se busca dentro del chat o se gestionan los permisos de memoria. Se ve como un teléfono con una app de chat morada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3eef7,#150e1a);--ink:light-dark(#231c2a,#f2ecf6);--mute:light-dark(#5f566a,#b9adc4);--p:#720094}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Roboto,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{min-height:100vh;display:flex;gap:0;align-items:center;justify-content:center;padding:32px 20px;flex-wrap:wrap}
+@media(max-width:520px){.wrap{padding:0}.ph{width:100vw;height:100dvh;border-radius:0;box-shadow:none}}
+</style>
+</head>
+<body>
+<style>
+.ph{width:360px;height:720px;border-radius:34px;overflow:hidden;position:relative;background:#fff;color:#2d293d;font:14px/1.4 Roboto,system-ui,sans-serif;box-shadow:0 0 0 10px #1d1420,0 30px 80px rgba(60,20,80,.35);flex:none}
+.sb{position:absolute;top:0;left:0;right:0;height:24px;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font-size:12px;font-weight:600;z-index:40;pointer-events:none}
+.scr{position:absolute;inset:0;padding-top:24px;display:none;flex-direction:column;background:#fff}
+.scr.on{display:flex}
+.hd{height:44px;display:flex;align-items:center;padding:0 6px;gap:4px;flex:none}
+.ib{width:44px;height:44px;border:0;background:none;display:grid;place-items:center;border-radius:50%;cursor:pointer;color:#2d293d;flex:none;padding:0}
+.ib.c::before{content:"";grid-area:1/1;width:32px;height:32px;border-radius:50%;background:#f3f0fa}.ib.c>*{grid-area:1/1;position:relative}
+.wl .ib.c::before{background:rgba(255,255,255,.7)}
+.ib:hover::before{filter:brightness(.96)}.ib:disabled{opacity:.3;cursor:default}
+.bell{position:relative}.bell i{position:absolute;top:-3px;right:-2px;width:8px;height:8px;border-radius:50%;background:#ff1a5b;border:1.5px solid #fff}
+.ib:focus-visible,button:focus-visible{outline:2px solid var(--p);outline-offset:2px}
+.in:focus,.in:focus-visible{outline:none;box-shadow:none}
+.tt{flex:1;font-size:16px;font-weight:500;color:#2d293d;padding-left:2px}
+.wl{background:radial-gradient(130% 45% at 50% 108%,#7b2fd0 0%,rgba(150,80,220,.55) 38%,rgba(255,255,255,0) 70%),linear-gradient(#e6d3f7,#f7f0fc 38%,#fff 58%)}
+.wh{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 24px}
+.wh h2{color:var(--p);font-size:24px;line-height:1.3;margin:12px 0 0;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 4px}
+.cb{border:1px solid #c7b2dc;background:rgba(255,255,255,.75);border-radius:99px;padding:7px 11px;font:500 12px Roboto,sans-serif;color:#3a3442;cursor:pointer}
+.cb:hover{background:#fff}
+.disc{font-size:11px;text-align:center;color:rgba(255,255,255,.95);padding:2px 28px 16px;margin:0}
+.wl.typing .chips,.wl.typing .disc{display:none}
+.wl.typing{background:linear-gradient(#e6d3f7,#f7f0fc 45%,#fff 70%)}
+.ir{display:flex;gap:8px;padding:12px 16px;align-items:center;flex:none}
+.in{flex:1;height:40px;border-radius:20px;background:#f3f0fa;border:0;padding:0 14px;font:16px Roboto,sans-serif;color:#2d293d;outline:none;caret-color:var(--p)}
+.in::placeholder{color:#8d87a6}
+.wl .in{background:rgba(255,255,255,.75)}
+.send{width:40px;height:40px;border-radius:50%;border:0;background:#e6e4ed;color:#c2bed3;display:grid;place-items:center;cursor:pointer;flex:none;transition:background .15s}
+.send.on{background:#04c5b7;color:#fff}
+.kb{background:#ece8f1;padding:4px 3px 8px;display:none;flex:none}
+.kb.on{display:block}
+.kr{display:flex;gap:4px;margin:6px 0;justify-content:center}
+.k{flex:1;max-width:32px;height:38px;border-radius:6px;background:#fff;border:0;box-shadow:0 1px 0 #c9c2d3;font:15px Roboto,sans-serif;color:#2b2533;cursor:pointer;padding:0}
+.k:active{background:#ddd6e5}
+.k.w{max-width:none;flex:1.4;background:#dcd6e4;font-size:13px}.k.sp{flex:5;max-width:none;font-size:12px;color:#6b6575}.k.ent{background:var(--p);color:#fff}
+</style>
+<div class="wrap">
+<div class="ph" id="ph">
+  <div class="sb"><span>12:30</span><span style="display:flex;gap:5px;align-items:center;color:#1a1724"><svg width="18" height="12" viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><path d="M8 2.2c2.4 0 4.6.9 6.3 2.5l1.2-1.3C13.4 1.3 10.8.2 8 .2S2.6 1.3.5 3.4l1.2 1.3C3.4 3.1 5.6 2.2 8 2.2zm0 3.5c1.5 0 2.8.6 3.8 1.5l1.2-1.3C11.7 4.6 9.9 3.8 8 3.8s-3.7.8-5 2.1l1.2 1.3c1-.9 2.3-1.5 3.8-1.5zM8 9.2c-.6 0-1.1.2-1.5.6L8 11.5l1.5-1.7c-.4-.4-.9-.6-1.5-.6z"/></svg><svg width="26" height="12" viewBox="0 0 26 12" fill="none"><rect x="0.5" y="0.5" width="22" height="11" rx="3" stroke="currentColor" opacity="0.4"/><rect x="2" y="2" width="19" height="8" rx="2" fill="currentColor"/><path d="M24 4v4c.8-.3 1.3-1.1 1.3-2S24.8 4.3 24 4z" fill="currentColor" opacity="0.4"/></svg></span></div>
+
+  <section class="scr wl on" id="welcome">
+    <div class="hd"><button class="ib c" data-toast="exit" aria-label="Volver" data-ic="back"></button><span style="flex:1"></span><button class="ib c" data-toast="bell" aria-label="Notificaciones"><span class="bell"><span data-ic="bell"></span><i></i></span></button></div>
+    <div class="wh"><svg width="48" height="48" viewBox="0 0 32 32" role="img" aria-label="IApe"><defs><linearGradient id="mg" x1="19.85" y1="-4.39" x2="45.77" y2="47.41" gradientUnits="userSpaceOnUse"><stop offset=".101" stop-color="#E89EF7"/><stop offset=".308" stop-color="#6B11D1"/><stop offset=".548" stop-color="#69F0E5"/><stop offset="1" stop-color="#6B11D1"/></linearGradient></defs><path d="M8.65621 9.42581L5.48764 11.5517C2.57358 13.5068 2.41451 17.838 5.17686 20.0136L8.92298 22.9641C9.33439 23.2881 9.69479 23.6754 9.99148 24.1124L11.669 26.583C13.702 29.5773 18.0271 29.5302 19.998 26.4923L21.4409 24.2685C21.7905 23.7296 22.2352 23.2629 22.7519 22.8925L26.6408 20.1044C29.6287 17.9623 29.491 13.3685 26.3803 11.4199L22.739 9.13875C21.9585 8.64987 21.322 7.95208 20.8972 7.11995L20.3133 5.97591C18.5242 2.47085 13.7307 2.23624 11.6262 5.55075L10.1232 7.91773C9.74111 8.51954 9.24154 9.0331 8.65621 9.42581Z" fill="url(#mg)"/><path d="M15.2618 20.2877C15.3881 20.6289 15.6925 20.7997 15.9972 20.8C16.3024 20.8004 16.6078 20.6296 16.7343 20.2877L17.1931 19.0486C17.5111 18.1896 18.1885 17.5125 19.0479 17.1946L20.2875 16.736C20.6285 16.6098 20.7994 16.3059 20.7999 16.0016C20.8005 15.6963 20.6297 15.3906 20.2875 15.264L19.0479 14.8054C18.1885 14.4876 17.5111 13.8104 17.1931 12.9514L16.7343 11.7123C16.6078 11.3704 16.3024 11.1997 15.9972 11.2C15.6925 11.2004 15.3881 11.3711 15.2618 11.7123L14.803 12.9514C14.485 13.8104 13.8076 14.4876 12.9483 14.8054L11.7087 15.264C11.3664 15.3906 11.1994 15.6965 11.2 16.0016C11.2005 16.3056 11.3676 16.6098 11.7087 16.736L12.9483 17.1946C13.8076 17.5125 14.485 18.1896 14.803 19.0486L15.2618 20.2877Z" fill="#fff"/></svg><h2>Hola, Rodrigo<br>¿Cómo te ayudo hoy?</h2></div>
+    <div class="chips"><button class="cb">¿Qué puedes hacer por mí?</button><button class="cb">Quiero yapear</button><button class="cb">Solicitar un yapeo</button><button class="cb">Yapear un servicio</button></div>
+    <div class="ir"><input class="in" id="win" placeholder="Escribe lo que necesitas" autocomplete="off" aria-label="Mensaje"><button class="send" data-for="win" aria-label="Enviar" data-ic="send"></button></div>
+    <p class="disc">IApe usa IA y puede cometer errores. Nunca te pedirá datos de tu tarjeta ni contraseñas.</p>
+    <div class="kb"></div>
+  </section>
+
+<style>
+.tw{flex:1;position:relative;min-height:0;display:flex}
+.th{flex:1;overflow-y:auto;padding:0 16px 14px;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
+.ts{text-align:center;color:#8d87a6;font-size:12px;margin:16px 0 10px}
+.m{margin:8px 0}.m.u{display:flex;justify-content:flex-end}
+.bub{background:#fbe8ff;color:#2d293d;padding:9px 12px;border-radius:12px;max-width:80%}
+.m.b p{margin:0;max-width:94%;color:#2d293d}
+.hit .bub{box-shadow:0 0 0 3px #ffd84a}
+.hit p.tx{background:#fff6d1;border-radius:8px;box-shadow:0 0 0 6px #fff6d1}
+mark{background:#ffd84a;color:inherit;border-radius:3px;padding:0 1px}
+.pillw{display:flex;flex-direction:column;align-items:center;padding-top:12px;gap:10px}
+.psk{display:flex;flex-direction:column;gap:10px;width:100%}
+.pill,.chip{border:1px solid #dad8dc;background:#fff;border-radius:99px;padding:6px 12px;font:500 12px Roboto,sans-serif;display:inline-flex;gap:6px;align-items:center;color:#3a3442}
+.pill{cursor:pointer}.pill:hover{background:#faf6fc}
+.ld{height:0;overflow:hidden;transition:height .2s ease;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;padding-bottom:4px}
+.ld.drag{transition:none}
+.ld .chip{align-self:center}
+.sk{height:26px;border-radius:13px;background:linear-gradient(90deg,#eee9f2,#f8f5fa,#eee9f2);background-size:200% 100%;animation:sh 1.2s linear infinite;flex:none}
+.sk.r{align-self:flex-end}
+@keyframes sh{to{background-position:-200% 0}}
+.spin{width:12px;height:12px;border:2px solid #cfc6da;border-top-color:var(--p);border-radius:50%;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.end{text-align:center;font-size:12px;color:#8a8494;padding:16px 8px 2px}
+.blk.new{animation:fade .6s ease}
+@keyframes fade{from{opacity:0}}
+
+.tc{border:1px solid #e5e2ef;border-radius:16px;padding:0 16px;margin-top:10px;background:#fff}
+.tr{display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid #f0edf6;font-size:14px}
+.tr:last-child{border:0}.tr span{color:#2d293d;font-weight:500}.tr b{font-weight:500;color:#2d293d;text-align:right}
+.svc{display:flex;gap:12px;align-items:center;border:1px solid #e5e2ef;border-radius:16px;padding:12px 16px;margin-top:10px;cursor:pointer}
+.svc b{display:block;font-weight:500;font-size:15px}.svc small{display:block;color:#6d678b;font-size:13px}.svc small.k2{color:#2d293d}
+.ws{width:270px;border-radius:14px;background:linear-gradient(#660085 32%,#4d0064 90%);padding:10px 12px 12px;margin-top:10px}
+.ws>svg{display:block;margin:0 0 10px 4px}
+.wi{background:#fff;border-radius:12px;padding:14px 12px}
+.wi .t{color:#790699;font-weight:700;font-size:15px}.wi .a{font-size:30px;font-weight:700;line-height:1.15;color:#2d293d}.wi .a small{font-size:16px;margin-right:3px;vertical-align:top}
+.wi .n{font-size:15px;font-weight:500;margin-top:2px}.wi .d{font-size:12px;color:#6d678b;margin-top:4px}
+.wi hr{border:0;border-top:1px solid #f3f0fa;margin:12px 0}.wi .h{font-size:10px;font-weight:700;margin-bottom:6px}
+.wi .r{display:flex;justify-content:space-between;font-size:12px;padding:3px 0;color:#4c4769}.wi .r span:last-child{color:#2d293d}
+.shb{display:inline-flex;gap:8px;align-items:center;margin-top:12px;border:2px solid #04c5b7;color:#04c5b7;background:#fff;border-radius:10px;padding:8px 14px;font:500 15px Roboto,sans-serif;cursor:pointer}
+.thb{display:flex;gap:8px;margin-top:12px}.thb button{width:32px;height:32px;border-radius:50%;border:0;background:#f3f0fa;color:#2d293d;display:grid;place-items:center;cursor:pointer;padding:0}
+.thb button svg{width:16px;height:16px}.thb .dn svg{transform:rotate(180deg)}
+.mi{display:flex;align-items:center;gap:8px;color:#6d678b;font-size:13px;margin:2px 0 8px}
+.ring{width:18px;height:18px;border-radius:50%;background:conic-gradient(#e89ef7,#6b11d1,#ff8a3d,#e89ef7);-webkit-mask:radial-gradient(circle,transparent 5.5px,#000 6.5px);mask:radial-gradient(circle,transparent 5.5px,#000 6.5px);animation:rot 1s linear infinite;flex:none}
+.acts{display:flex;gap:12px;margin-top:12px}
+.ob,.pbt{height:40px;padding:0 16px;border-radius:10px;font:500 15px Roboto,sans-serif;cursor:pointer}
+.ob{border:2px solid #04c5b7;color:#04c5b7;background:#fff}.pbt{border:0;background:#04c5b7;color:#fff}
+.vl{display:inline-block;margin-top:8px;border:0;background:none;color:#720094;font:500 13px Roboto,sans-serif;padding:4px 0;cursor:pointer;text-decoration:underline}
+.m.jh{background:#fff6d1;border-radius:10px;box-shadow:0 0 0 6px #fff6d1;transition:background .3s}
+.cs{align-items:center}.cd{display:flex;gap:4px}.cd i{font-style:normal;font-weight:700;font-size:13px;background:#f3f0fa;border-radius:4px;width:20px;text-align:center;padding:1px 0}
+.wi .ft{font-size:11px;color:#6d678b;margin-top:8px}
+.win{margin:4px 0 0 -16px;width:360px;max-width:none}.win svg{display:block}
+.cp{width:236px;border-radius:14px;background:#670186;margin-top:10px;padding:10px 12px 12px}
+.cp .lg{display:block;margin:0 0 8px}
+.cp .in2{background:#fff;border-radius:10px;padding:10px 12px}
+.cp .t{color:var(--p);font-weight:700;font-size:12px}.cp .a{font-size:24px;font-weight:700;line-height:1.2}.cp .a small{font-size:14px}
+.cp .n{font-size:12px;font-weight:600}.cp .d{font-size:11px;color:#8a8494;margin-top:6px}
+.pc{width:236px;border:1px solid #e3ddea;border-radius:14px;padding:12px;margin-top:10px}
+.pc .n{font-size:12px;color:#6b6575}.pc .a{font-size:20px;font-weight:700}
+.tag{display:inline-block;background:#f1edf5;color:#5f566a;font-size:11px;border-radius:6px;padding:2px 8px;margin-top:6px}
+.dots{display:flex;gap:4px;padding:8px 0}
+.dots span{width:6px;height:6px;border-radius:50%;background:#b9afc6;animation:bl 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes bl{50%{opacity:.3}}
+.fab{position:absolute;right:14px;bottom:10px;width:40px;height:40px;border-radius:50%;border:1px solid #e3ddea;background:#fff;box-shadow:0 4px 14px rgba(40,10,60,.15);display:grid;place-items:center;cursor:pointer;color:#3a3442}
+.sn{display:none;align-items:center;gap:0;padding:6px 6px 6px 16px;border-top:1px solid #eee9f3;height:60px;flex:none}
+.sn.on{display:flex}
+#snq{flex:1;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#snc{font-size:12px;color:#6b6575;margin-right:2px;white-space:nowrap}
+.scrim{position:absolute;inset:0;z-index:19}
+.mn{position:absolute;top:65px;right:16px;width:208px;background:#fff;border-radius:12px;box-shadow:0 6px 24px rgba(45,41,61,.16);padding:8px 0;z-index:20}
+.mn button{display:flex;gap:8px;align-items:center;width:100%;padding:12px;color:#2d293d;border:0;background:none;font:14px Roboto,sans-serif;color:#2b2533;text-align:left;cursor:pointer}
+.mn button:hover{background:#f7f3fa}
+.toast{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);background:#2b2533;color:#fff;padding:9px 14px;border-radius:10px;font-size:12px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50;width:max-content;max-width:300px;text-align:center}
+.toast.on{opacity:1}
+</style>
+  <section class="scr" id="chat">
+    <div class="hd"><button class="ib c" data-toast="exit" aria-label="Volver" data-ic="back"></button><b class="tt">IApe</b><button class="ib c" id="more" aria-label="Más opciones" data-ic="more"></button></div>
+    <div class="tw">
+      <div class="th" id="th">
+        <div class="ld" id="ld"></div>
+        <div id="older"></div>
+        <div class="pillw" id="pillw" hidden><div class="psk" id="psk" hidden><div class="sk r" style="width:45%"></div><div class="sk" style="width:72%"></div></div><button class="pill" id="pill"><span data-ic="up14"></span>Conversaciones anteriores</button></div>
+        <div id="sess"></div>
+      </div>
+      <button class="fab" id="fab" hidden aria-label="Ir al final" data-ic="down"></button>
+    </div>
+    <div class="ir" id="cir"><input class="in" id="cin" autocomplete="off" aria-label="Mensaje"><button class="send" data-for="cin" aria-label="Enviar" data-ic="send"></button></div>
+    <div class="sn" id="sn"><span id="snq"></span><span id="snc"></span><button class="ib" id="snu" aria-label="Resultado anterior" data-ic="cup"></button><button class="ib" id="snd" aria-label="Resultado siguiente" data-ic="cdown"></button><button class="ib" id="snx" aria-label="Salir de la búsqueda" data-ic="x"></button></div>
+    <div class="kb"></div>
+    <div class="scrim" id="scrim" hidden></div>
+    <div class="mn" id="mn" hidden><button id="goS"><span data-ic="search"></span>Buscar</button><button id="goM"><span data-ic="gear"></span>Gestionar memoria</button></div>
+  </section>
+
+<style>
+.sf{flex:1;display:flex;align-items:center;gap:8px;background:#f3f0fa;border-radius:20px;height:40px;padding:0 4px 0 12px;margin-right:10px;color:#2d293d;border:0}
+.sf .in{background:transparent;padding:0;height:40px;border-radius:0;box-shadow:none!important}
+.sf .ib{width:32px;height:32px}
+.sbody{flex:1;overflow-y:auto}
+.lab{font-size:12px;font-weight:700;padding:14px 16px 6px;margin:0}
+.rr{display:flex;align-items:center;padding:2px 4px 2px 16px}
+.rr .rt{flex:1;border:0;background:none;text-align:left;font:14px Roboto,sans-serif;color:#4b4553;padding:12px 0;cursor:pointer}
+.res{display:block;width:100%;padding:11px 16px;border:0;background:none;text-align:left;font:inherit;cursor:pointer;color:#262130}
+.res:hover{background:#f7f3fa}
+.res .h{font-size:12px;font-weight:600}.res .s{font-size:13px;color:#5a5463;margin-top:2px}
+.emp{padding:28px 24px;text-align:center;color:#6b6575;font-size:13px}
+.mt{color:var(--p);font-size:22px;margin:8px 16px 16px;font-weight:700}
+.it{display:flex;gap:14px;padding:14px 16px;align-items:center;width:100%;border:0;background:none;text-align:left;font:inherit;color:#262130}
+.it div{flex:1}.it b{font-size:14px;font-weight:600;display:block}.it small{font-size:12px;color:#6b6575;display:block;margin-top:2px;line-height:1.4}
+button.it{cursor:pointer}
+.tg{width:46px;height:28px;border-radius:14px;background:#c9c2d3;position:relative;border:0;cursor:pointer;flex:none;transition:background .2s}
+.tg::after{content:"";position:absolute;top:4px;left:4px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.tg[aria-checked=true]{background:#04c5b7}.tg[aria-checked=true]::after{left:22px}
+</style>
+  <section class="scr" id="search">
+    <div class="hd"><button class="ib c" data-go="chat" aria-label="Volver" data-ic="back"></button><label class="sf"><span data-ic="search"></span><input class="in" id="sin" placeholder="Buscar en el chat" autocomplete="off" aria-label="Buscar en el chat"><button class="ib" id="sx" hidden aria-label="Borrar búsqueda" data-ic="x"></button></label></div>
+    <div class="sbody" id="sbody"></div>
+    <div class="kb"></div>
+  </section>
+
+  <section class="scr" id="mem">
+    <div class="hd"><button class="ib c" data-go="chat" aria-label="Volver" data-ic="back"></button></div>
+    <h3 class="mt">Gestionar memoria</h3>
+    <div class="it"><div><b>Usar mis conversaciones anteriores</b><small>IApe podrá revisar tus conversaciones para darte mejores respuestas. Tu historial no se borra si lo desactivas.</small></div><button class="tg" role="switch" aria-checked="true" id="tg1" aria-label="Usar mis conversaciones anteriores"></button></div>
+    <div class="it"><div><b>Recordar datos útiles</b><small>IApe podrá recordar cosas como tus contactos frecuentes.</small></div><button class="tg" role="switch" aria-checked="true" id="tg2" aria-label="Recordar datos útiles"></button></div>
+    <button class="it" data-toast="files"><div><b>Archivos de memoria</b><small>Revisa o elimina lo que IApe guardó.</small></div><span data-ic="right"></span></button>
+  </section>
+
+  <div class="toast" id="toast" role="status"></div>
+</div>
+
+</div>
+
+<script>
+{
+const I={
+back:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+more:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+bell:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5a6 6 0 0 0-6 6v3.6l-1.6 2.7A1 1 0 0 0 5.3 16.3h13.4a1 1 0 0 0 .9-1.5L18 12.1V8.5a6 6 0 0 0-6-6zM9.5 18a2.5 2.5 0 0 0 5 0z"/></svg>',
+send:'<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4.2 3.6a.8.8 0 0 0-1.1 1l2.7 7.4-2.7 7.4a.8.8 0 0 0 1.1 1l16.3-7.7a.8.8 0 0 0 0-1.4z"/></svg>',
+search:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>',
+x:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M17.5 6.5l-11 11M6.5 6.5l11 11"/></svg>',
+up14:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>',
+down:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>',
+cup:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15l-6-6-6 6"/></svg>',
+cdown:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+right:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>',
+gear:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+sliders:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>'};
+document.querySelectorAll('[data-ic]').forEach(e=>e.innerHTML=I[e.dataset.ic]);
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+const NOW='Hoy, 12:30 p. m.';
+
+// Historial de ejemplo: cada bloque es lo que trae una carga (más reciente primero)
+const BLOCKS=[
+ [{ts:'Ayer, 10:00 p. m.',msgs:[['u','Yapeale a mi mamá 20 soles'],['b','Perfecto Rodrigo, esto es lo que voy a hacer:',['conf']],['u','Yapear'],['b','¡Listo! Aquí tienes tu comprobante. Si necesitas ayuda con la operación, avísame.',['win','share'],'mama']]},
+  {ts:'Hoy, 9:00 a. m.',msgs:[['u','¿Va a llover hoy en Lima?'],['b','Hoy en Lima no se espera lluvia: cielo nublado por la mañana y una máxima de 24 °C en la tarde.',['thumbs']]]}],
+ [{ts:'5 dic, 7:20 p. m.',msgs:[['u','¿A quién le yapeé más este mes?'],['b','Tu yapeo más alto este mes fue de S/ 120 a Carlos Ruiz.',['thumbs']]]},
+  {ts:'12 dic, 10:15 a. m.',msgs:[['u','cuánto está el dolar hoy??'],['b','Hoy el dólar está a **S/ 3.38 para la compra** y **S/ 3.41 para la venta**. Es un valor referencial y puede variar según la casa de cambio o el banco.',[],'dolar'],['u','Quiero cambiar 200 dólares, ¿cuánto me darían?'],['b','Si vendes tus 200 dólares a S/ 3.38, recibirías aproximadamente **S/ 676**. Te recomiendo comparar en un par de lugares antes de cambiar. ¿Quieres que te ayude con eso?'],['u','ok gracias'],['b','¡De nada, Rodrigo! 😊',['thumbs']]]}],
+ [{ts:'22 nov, 8:05 p. m.',msgs:[['u','Ayúdame a dividir la cena entre 4'],['b','S/ 160 entre 4 son S/ 40 por persona. ¿Quieres que envíe los cobros?',['thumbs']]]},
+  {ts:'28 nov, 6:30 p. m.',msgs:[['u','¿Cuánto gasté en recargas este mes?'],['b','Este mes gastaste S/ 45 en recargas.',['thumbs']]]}],
+ [{ts:'10 nov, 9:40 a. m.',msgs:[['u','Quiero pagar mi recibo de luz'],['b','Encontré este servicio. Tócalo para ver el detalle o pagarlo.',['svc']],['b','Encontré 1 recibo pendiente de Luz del Sur:',['rec']],['u','Yapear'],['b','¡Listo! Aquí tienes tu comprobante. Si necesitas ayuda con algo más, házmelo saber.',['wsvc','share'],'luz']]}]
+];
+const MSG={};let uid=0;
+BLOCKS.forEach((b,bl)=>b.forEach(d=>d.msgs=d.msgs.map(([w,t,x,id])=>{const m={id:id||'h'+uid++,w,t,x:x||[],ts:d.ts,bl};MSG[m.id]=m;return m})));
+
+const S={session:[],loaded:0,loading:false,ended:false,search:null,last:null,caps:false,recents:['Límite diario','Recarga Claro','Museo Larco']};
+const th=$('#th'),ld=$('#ld'),older=$('#older'),sess=$('#sess'),pillw=$('#pillw'),fab=$('#fab');
+const fine=matchMedia('(pointer:fine)').matches;
+const mark=h=>{try{if(location.hash!=='#'+h)location.hash=h}catch(e){}};
+
+const YLOGO="<svg width=\"40\" height=\"50\" viewBox=\"27 24 36 46\" aria-label=\"Yape\"><path d=\"M51.8357 31.1528L48.9813 36.4253C48.8638 36.6413 48.5956 36.7205 48.3825 36.6024C48.169 36.4861 48.0895 36.2161 48.2069 36.0001L51.0611 30.7265C51.1785 30.5117 51.4468 30.4324 51.6601 30.5494C51.8734 30.6666 51.952 30.9369 51.8357 31.1528M45.7337 36.7389C44.0858 36.7389 43.6323 35.6485 43.516 35.1037C43.4664 34.889 43.4653 34.7379 43.4653 34.6654C43.4653 34.4082 43.6722 34.1998 43.9264 34.1998C44.1645 34.1998 44.3582 34.3811 44.3843 34.6123C44.3843 34.6144 44.3862 34.6155 44.3862 34.6175C44.3886 34.6316 44.3905 34.6567 44.3929 34.6902C44.3959 34.7162 44.4002 34.7425 44.4002 34.7705C44.4002 34.7889 44.4015 34.8074 44.4023 34.8271C44.4069 34.8649 44.4112 34.9061 44.4185 34.9485C44.4357 35.0388 44.4659 35.1395 44.5165 35.2415C44.523 35.2513 44.5273 35.2612 44.5327 35.2708C44.6889 35.5636 45.0099 35.8512 45.6305 35.884C46.5643 35.9109 46.8398 35.5962 46.8433 35.2055C46.8077 34.7533 46.7808 34.4275 45.7024 33.9839C44.4411 33.4651 43.6366 33.1515 43.6366 32.0656C43.6366 30.9803 44.6372 30.5321 45.5538 30.5321C45.7845 30.5321 45.9847 30.5594 46.1635 30.6028C46.5212 30.6742 46.9174 30.822 47.2136 31.1151V31.1127C47.2891 31.18 47.3688 31.2789 47.4388 31.3979C47.4463 31.4103 47.4539 31.422 47.4603 31.4339C47.4787 31.4665 47.4959 31.5012 47.5131 31.537C47.5185 31.549 47.5239 31.5598 47.5293 31.5718C47.6198 31.7734 47.6844 32.0122 47.6844 32.2563C47.6844 32.2998 47.6898 32.3725 47.6747 32.4539C47.6737 32.4612 47.6715 32.468 47.6704 32.4756C47.6661 32.494 47.6596 32.5125 47.6521 32.532C47.6489 32.5407 47.6467 32.5483 47.6424 32.5559C47.6403 32.5624 47.637 32.5689 47.6327 32.5767C47.5562 32.7282 47.4022 32.8337 47.2212 32.8337C47.0618 32.8337 46.9241 32.7523 46.8409 32.6297C46.8347 32.6186 46.8282 32.608 46.8226 32.5969C46.8097 32.5756 46.7991 32.5515 46.7903 32.5274C46.7894 32.5246 46.7873 32.5214 46.7873 32.5181C46.7829 32.5062 46.7786 32.4929 46.7765 32.4812C46.7547 32.4074 46.7452 32.3282 46.7452 32.262C46.7452 32.2477 46.7442 32.2346 46.7431 32.2205C46.7431 32.1986 46.7418 32.1793 46.7399 32.1589C46.7259 32.0436 46.6922 31.9527 46.6515 31.8789C46.6472 31.8713 46.6429 31.8637 46.6386 31.8561C46.63 31.8431 46.6224 31.8311 46.6138 31.8179C46.3833 31.4838 45.891 31.3143 45.5314 31.3143C45.0466 31.3143 44.5262 31.5826 44.5262 32.0753C44.5262 32.5667 44.9927 32.8619 45.7832 33.1246C47.3278 33.6943 47.6467 34.1554 47.7857 34.7175C47.9387 35.3327 47.6737 36.7389 45.7337 36.7389M54.3464 31.5902C53.4912 27.7251 49.6285 25.3019 45.721 26.1797C41.8121 27.059 39.3378 30.9043 40.194 34.7696C40.4763 36.0468 41.0871 37.1665 41.9207 38.0617C42.3484 38.5229 41.395 41.0661 41.925 41.3982C42.3613 41.6717 44.2677 39.7556 44.7546 39.9314C46.0116 40.3839 47.4129 40.4955 48.8197 40.1799C52.7274 39.3017 55.2026 35.4564 54.3464 31.5902\" fill-rule=\"evenodd\" clip-rule=\"evenodd\" fill=\"#10CBB4\"/><path d=\"M51.8699 43.3784C52.4348 43.0704 53.491 42.9745 53.9988 43.6685C54.5077 44.3616 54.6252 45.6728 54.5515 46.7524C54.4767 47.8709 54.0343 49.7924 53.3494 51.1411C52.6855 52.4519 51.7876 53.3739 50.5291 53.1743C49.4495 53.003 48.9841 52.311 48.9841 52.311C48.9841 52.311 48.9184 52.6117 48.7292 53.8794C48.676 54.2341 48.6193 54.6925 48.5564 55.1831C49.3871 55.0655 50.0304 54.9787 50.3093 54.9448C51.453 54.8046 55.7854 54.2444 56.9939 54.2065C58.202 54.1673 58.4513 54.3605 58.6433 54.6685C58.8343 54.9781 58.9123 55.48 58.5476 55.8472C58.1834 56.2127 55.173 56.4058 53.7537 56.5981C52.887 56.7167 50.3322 57.0584 48.1951 57.354C48.083 57.813 47.9503 58.1845 47.7849 58.3774C47.2374 59.0147 46.6715 58.7795 46.5056 58.3774C46.4172 58.1609 46.424 57.8448 46.449 57.5981C45.8734 57.681 45.4178 57.7497 45.1638 57.7935C43.9481 58.0043 39.2364 58.8924 37.2859 59.4341C37.1262 59.9234 36.9651 60.4128 36.7966 60.8989C36.1506 62.7627 35.3158 64.5614 34.0203 66.0688C33.5801 66.5801 33.0908 67.0602 32.5115 67.4028C31.9311 67.745 31.2516 67.9473 30.5828 67.8735C29.6293 67.7706 28.8596 67.0744 28.6169 66.1489C28.3656 65.1915 28.6689 64.1353 29.0359 63.2378C29.4295 62.2705 30.0146 61.3818 30.7253 60.6187C31.2744 60.0274 31.8957 59.5091 32.5623 59.0552C33.0346 58.7078 33.6353 58.3257 34.3503 57.9868C34.634 57.8535 34.948 57.7287 35.2781 57.6147C35.3245 57.5954 35.3713 57.5756 35.4177 57.5571C35.4801 57.532 35.5436 57.5065 35.5867 57.4556C35.6244 57.4133 35.6417 57.3576 35.6589 57.3022C36.0603 55.9995 36.4988 54.7068 36.9226 53.4097C36.8233 53.7113 36.4731 54.0338 36.2595 54.2485C35.7934 54.7142 35.1712 55.1681 34.4958 55.2124C34.1001 55.2384 33.6906 55.1225 33.3865 54.8657C33.0186 54.5542 32.8342 54.0654 32.7908 53.5835C32.7338 52.9627 32.8613 52.32 32.9929 51.7153C33.1278 51.0944 33.3051 50.4818 33.5037 49.8784C33.6374 49.4713 33.7818 49.067 33.9285 48.6655C34.0611 48.305 34.2465 47.9393 34.2927 47.5562C34.3434 47.1318 34.2409 46.6826 34.3953 46.3862C34.5493 46.09 34.9469 46.1579 35.322 46.2339C35.6986 46.3086 36.1078 46.7724 36.0701 47.2856C36.0312 47.8002 35.8015 48.4572 35.6472 48.9585C35.4953 49.4601 35.1621 50.4892 35.0466 50.9907C34.9323 51.492 34.7447 52.352 35.1238 52.6235C35.6093 52.9709 36.2608 52.4057 36.7722 51.6206C37.2391 50.9044 37.8848 49.062 38.0769 48.5083C38.2687 47.9557 38.6956 46.594 38.8337 46.1685C38.9708 45.7421 39.2901 45.3316 39.7634 45.0483C40.236 44.7652 40.736 44.7147 41.0681 44.8296C41.3997 44.9463 41.1447 45.7941 41.0681 46.0894C40.9906 46.3851 38.0792 56.8333 38.0671 56.8765C38.0661 56.881 38.0643 56.884 38.0632 56.8872C39.1508 56.6647 40.1349 56.5084 40.6873 56.3911C41.414 56.2359 44.3744 55.7906 46.8484 55.4312C46.9543 54.878 47.0799 54.2264 47.2156 53.519C46.7204 53.8317 46.0674 54.1142 45.5496 53.9448C44.7791 53.6913 44.7503 52.8076 44.7498 52.7896C44.3138 53.8616 43.4742 54.6857 42.3386 54.5171C41.2036 54.3499 40.8791 53.5606 40.74 52.9722C40.5998 52.3837 40.3074 50.9507 41.1121 48.5454C41.9169 46.1401 43.2661 44.6052 44.3796 44.4438C45.4806 44.2848 46.0276 44.9808 46.0398 44.9966L46.1921 44.5181C46.3444 44.0399 46.8479 44.0682 47.3582 44.2183C47.8683 44.3694 47.9127 44.8095 47.8064 45.2661C47.7011 45.7185 47.0394 48.733 47.03 48.7759C47.03 48.7759 46.2252 51.8976 47.0037 51.6665C47.2768 51.5859 47.4824 51.4581 47.6355 51.3276C48.2926 47.9128 49.006 44.2312 49.0828 43.9546C49.2279 43.4318 49.5637 43.4754 50.2078 43.6294C50.8529 43.7834 50.696 44.0415 50.696 44.0415L50.5867 44.8003C50.6924 44.5441 51.3026 43.6864 51.8699 43.3784ZM34.8796 60.0952C34.8796 60.0952 33.1088 60.7503 31.7615 62.4438C30.6871 63.7939 30.1922 65.1693 30.5828 65.647C31.0715 66.246 32.0061 65.2574 32.3191 64.8979C32.9532 64.1701 33.4411 63.3276 33.8748 62.4673C34.0849 62.048 34.2843 61.623 34.4656 61.1909C34.5508 60.9871 34.6331 60.7821 34.7097 60.5757C34.7324 60.5127 34.8268 60.1145 34.8796 60.0952ZM57.5925 43.062C58.2266 42.5336 58.924 42.4077 59.74 42.5444C59.9721 42.5832 60.1978 42.6685 60.3894 42.8022C61.6854 43.702 60.8957 45.5927 60.1951 46.6274C59.6871 47.3764 58.9501 47.921 58.113 48.272C57.8318 48.3908 57.2991 48.5981 56.7859 48.6099C56.7652 48.6107 56.5601 49.1395 56.5154 49.4507C56.4644 49.8104 56.496 50.3696 56.7507 50.605C57.3524 51.1646 58.41 50.475 58.8787 50.0845C59.0898 49.908 59.3146 49.7422 59.49 49.5317C59.6546 49.3368 59.9424 48.9009 60.2224 48.9907C60.4519 49.0647 60.593 49.4881 60.6658 49.6665C60.67 49.6768 60.8723 50.1697 60.7244 50.4683C60.575 50.7699 59.5045 51.7201 59.2576 51.9106C59.0134 52.1003 58.1339 52.6459 57.3591 52.8364C56.7434 52.9873 56.0363 52.9214 55.5164 52.5405C55.183 52.2978 54.9481 51.9412 54.8064 51.5581C54.6637 51.1761 54.6098 50.7684 54.5847 50.3618C54.4878 48.6961 54.9383 46.8997 55.7458 45.4321C56.4552 44.1395 56.7415 43.7689 57.5925 43.062ZM45.7058 46.9331C45.848 46.2166 45.3426 46.0638 44.907 46.2319C44.3649 46.4405 43.6288 46.8537 43.032 48.1948C42.7169 48.9052 42.536 49.6416 42.49 50.2642C42.444 50.8875 42.5398 51.9989 43.28 52.1401C43.9422 52.2649 44.419 51.2214 44.8494 49.9399C45.2513 48.7405 45.57 47.6155 45.7058 46.9331ZM52.7312 46.8003C52.7851 46.0695 52.6199 44.6444 51.5964 45.3843C50.7699 45.9794 50.3763 47.3874 50.0564 48.5825C49.7213 49.8326 49.4937 51.0704 49.489 51.0962C49.9714 51.6295 50.8518 51.347 51.2683 50.9185C51.7443 50.431 51.9882 49.7641 52.2126 49.1255C52.4774 48.3731 52.6729 47.5995 52.7312 46.8003ZM58.8386 44.2495C58.6524 44.2956 58.4981 44.4236 58.363 44.5581C57.7224 45.2034 57.2056 46.4347 57.114 46.9302C57.1206 46.8893 57.2504 46.9334 57.6951 46.7534C57.856 46.6871 58.0071 46.613 58.1541 46.52C58.4745 46.318 58.7748 46.0758 59.0037 45.7749C59.2452 45.4574 59.4636 44.984 59.3865 44.5776C59.3374 44.3131 59.1076 44.183 58.8386 44.2495Z\" fill=\"white\"/></svg>";
+const TU='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v11M15 5.9 14 10h5.8a2 2 0 0 1 1.9 2.6l-2.3 8a2 2 0 0 1-1.9 1.4H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.8a2 2 0 0 0 1.8-1.1L12 2a3.1 3.1 0 0 1 3 3.9z"/></svg>';
+const SHARE='<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke="currentColor" stroke-width="2"/></svg>';
+const CLOCK='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+const rows=r=>`<div class="tc">${r.map(([a,b])=>`<div class="tr"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join('')}</div>`;
+let wn=0;
+const X={
+ conf:()=>rows([['Nombre','María Guillén'],['Número de celular','*** *** 321'],['Monto','S/ 20']]),
+ rec:()=>rows([['Servicio','Luz del Sur'],['Nro. recibo','1234556789'],['Titular','Rod**** Sil**'],['Total','S/ 120.50'],['Vencimiento','07 nov. 2026']]),
+ svc:()=>`<div class="svc"><span class="lz"><svg width="40" height="40" viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#fff" stroke="#d9d6e3"/><ellipse cx="20" cy="20" rx="14" ry="10" fill="#1d4f9a"/><path d="M10 22l18-6M11 25l18-6M13 18l14-5" stroke="#ffc928" stroke-width="2.2" stroke-linecap="round"/></svg></span><div><b>Luz del Sur</b><small>Servicio: Luz</small><small class="k2">N° Suministro: 34199383</small></div></div>`,
+ win:()=>`<div class="ws">${YLOGO}<div class="wi"><div class="t">¡Yapeaste!</div><div class="a"><small>S/</small>20</div><div class="n">Maria Gui***</div><div class="d">15 dic. 2026 · 10:01 p. m.</div><hr><div class="r cs"><span class="h" style="margin:0">CÓDIGO DE SEGURIDAD</span><span class="cd"><i>4</i><i>8</i><i>5</i></span></div><hr><div class="h">DATOS DE LA TRANSACCIÓN</div><div class="r"><span>Nro. de celular</span><span>*** *** 321</span></div><div class="r"><span>Destino</span><span>Yape</span></div><div class="r"><span>Nro. de operación</span><span>2387642</span></div><div class="ft">Esta operación está sujeta a ITF</div></div></div>`,
+ wsvc:()=>`<div class="ws">${YLOGO}<div class="wi"><div class="t">¡Yapeaste el servicio!</div><div class="a"><small>S/</small>120.50</div><div class="n">Luz del Sur</div><div class="d">10 nov. 2026 · 9:41 a. m.</div><hr><div class="h">DATOS DE LA TRANSACCIÓN</div><div class="r"><span>Código de cliente</span><span>*** *** 321</span></div><div class="r"><span>Titular</span><span>Rodrigo Sil**</span></div><div class="r"><span>Nro. de operación</span><span>2387642</span></div></div></div>`,
+ share:()=>`<button class="shb" data-toast2="share">${SHARE}Compartir comprobante</button>`+X.thumbs(),
+ thumbs:()=>`<div class="thb"><button aria-label="Me gusta">${TU}</button><button aria-label="No me gusta" class="dn">${TU}</button></div>`,
+ mconf:()=>rows([['Nombre','Mamá · María Guillén'],['Número de celular','*** *** 321'],['Monto','S/ 20']])+`<div class="acts"><button class="ob" data-act="editar">Editar</button><button class="pbt" data-act="yapear">Yapear</button></div>`
+};
+const rich=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+const plain=t=>t.replace(/\*\*/g,'');
+const msgHTML=m=>m.w==='u'
+ ?`<div class="m u" data-id="${m.id}"><div class="bub tx">${esc(m.t)}</div></div>`
+ :`<div class="m b" data-id="${m.id}">${m.ind?`<div class="mi">${CLOCK}<span>${esc(m.ind)}</span></div>`:''}<p class="tx">${rich(m.t)}</p>${(m.x||[]).map(k=>X[k]()).join('')}${m.jump?`<button class="vl" data-jump="${m.jump}">Ver en el chat</button>`:''}</div>`;
+const dayHTML=d=>`<div class="ts">${esc(d.ts)}</div>`+d.msgs.map(msgHTML).join('');
+
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2200)};
+const TOASTS={exit:'En la app, esto te saca de IApe',bell:'Notificaciones: fuera de este prototipo',files:'Archivos de memoria: fuera de este prototipo'};
+document.addEventListener('click',e=>{if(e.target.closest('[data-toast2],.thb button,.svc'))toast('Esta acción no es parte del prototipo')});
+document.querySelectorAll('[data-toast]').forEach(b=>b.onclick=()=>b.dataset.toast==='exit'?location.reload():toast(TOASTS[b.dataset.toast]));
+
+function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggle('on',s.id===id));closeMenu();hideKb();mark({welcome:'inicio',chat:'chat',search:'buscar',mem:'memoria'}[id]);
+ if(id==='search'){const q=$('#sin');q.value='';renderSearch();if(fine)setTimeout(()=>q.focus(),30)}}
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));
+
+// Teclado simulado
+const row=s=>`<div class="kr">${[...s].map(c=>`<button class="k" data-k="${c}">${c}</button>`).join('')}</div>`;
+const KB=row('1234567890')+row('qwertyuiop')+row('asdfghjkl')+`<div class="kr"><button class="k w" data-k="sh">⇧</button>${[...'zxcvbnm'].map(c=>`<button class="k" data-k="${c}">${c}</button>`).join('')}<button class="k w" data-k="bk">⌫</button></div><div class="kr"><button class="k w" data-k="n">?123</button><button class="k" data-k=",">,</button><button class="k sp" data-k="sp">ES</button><button class="k" data-k=".">.</button><button class="k w ent" data-k="en">↵</button></div>`;
+document.querySelectorAll('.kb').forEach(k=>{k.innerHTML=KB;k.addEventListener('pointerdown',e=>e.preventDefault());
+ k.addEventListener('click',e=>{const b=e.target.closest('.k'),inp=S.last;if(!b||!inp)return;const c=b.dataset.k;
+  if(c==='en')return submit(inp);
+  if(c==='sh'){S.caps=!S.caps;return}
+  if(c==='n')return;
+  if(c==='bk')inp.value=inp.value.slice(0,-1);
+  else{let ch=c==='sp'?' ':c;if(S.caps&&ch.length===1){ch=ch.toUpperCase();S.caps=false}inp.value+=ch}
+  inp.dispatchEvent(new Event('input',{bubbles:true}))})});
+function hideKb(){document.querySelectorAll('.kb').forEach(k=>k.classList.remove('on'));$('#welcome').classList.remove('typing')}
+document.addEventListener('focusin',e=>{if(!e.target.matches('.in'))return;S.last=e.target;const sc=e.target.closest('.scr');
+ if(sc.id==='welcome')sc.classList.add('typing');if(fine)sc.querySelector('.kb').classList.add('on')});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement||!document.activeElement.matches('.in'))hideKb()},0));
+document.querySelectorAll('.send').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.onclick=()=>submit($('#'+b.dataset.for))});
+document.addEventListener('input',e=>{if(e.target.id==='win'||e.target.id==='cin')e.target.nextElementSibling.classList.toggle('on',!!e.target.value.trim());if(e.target.id==='sin')renderSearch()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('.in')){e.preventDefault();submit(e.target)}});
+
+function submit(inp){const t=inp.value.trim();
+ if(inp.id==='sin'){inp.blur();return}
+ if(!t)return;inp.value='';inp.nextElementSibling.classList.remove('on');
+ if(inp.id==='win'){show('chat');if(fine)setTimeout(()=>$('#cin').focus(),20)}
+ say(t)}
+document.querySelectorAll('.cb').forEach(b=>b.onclick=()=>{show('chat');say(b.textContent)});
+
+// Mensajes de la sesión
+const memOn=()=>$('#tg1').getAttribute('aria-checked')==='true';
+function reply(t){const n=norm(t);
+ if(/hola|buen/.test(n))return '¡Hola, Rodrigo! ¿Cómo te ayudo hoy? 😊';
+ if(/clima|llov|lluvia|temperatura|calor|frio/.test(n))return 'Hoy en Lima el cielo estará nublado por la mañana, con una máxima de 23 °C en la tarde.';
+ if(/dolar|tipo de cambio/.test(n))return 'Hoy el dólar está a S/ 3.36 para la compra y S/ 3.39 para la venta. Es un valor referencial y puede variar según la casa de cambio o el banco.';
+ if(/que puedes/.test(n))return 'Puedo ayudarte a yapear, pagar servicios, revisar tus movimientos y responder consultas generales.';
+ if(/yape|cobr/.test(n))return '¡Claro! ¿A quién le quieres yapear y cuánto?';
+ return 'Te ayudo con eso. ¿Me das un poco más de detalle?'}
+function intent(t){const n=norm(t);
+ if(/(mama|madre|mami)/.test(n)&&/(yape|yapa|envia|manda|transfi|pasa|deposit|de nuevo|otra vez|lo mismo|igual)/.test(n))return 'mama';
+ if(/(luz|luz del sur|recibo)/.test(n))return 'luz';
+ if(/(dolar|tipo de cambio|cambio)/.test(n)&&/(estaba|estuvo|12|pasad|anterior|ese dia|hace|cambie|ultim|consult|pregunt|dije|dijiste|antes|vez)/.test(n))return 'dolar';
+ return null}
+const MEM={
+ mama:{ind:'Usé tu yapeo de ayer a tu mamá',t:'Te preparé el yapeo a tu mamá con el mismo monto de la última vez. Revisa los datos antes de confirmar:',x:['mconf'],h:'mama-confirmar',off:'¿A quién le quieres yapear? Puedes decirme el nombre o el número de celular.'},
+ dolar:{ind:'Usé tu consulta del 12 de diciembre',t:'El 12 de diciembre el dólar estaba a **S/ 3.38 para la compra** y **S/ 3.41 para la venta**. Hoy está a S/ 3.36 y S/ 3.39.',jump:'dolar',h:'memoria-dolar'},
+ luz:{ind:'Usé tu pago de luz del 10 de noviembre',t:'Tu último pago de luz fue el 10 de noviembre por **S/ 120.50**. Aquí tienes el comprobante:',x:['wsvc','share'],jump:'luz',h:'memoria-luz'}
+};
+const OFF='No puedo revisar tus conversaciones anteriores porque desactivaste esa opción. Puedes activarla en ⋮ › Gestionar memoria.';
+function add(w,t,o={}){const m={id:'s'+uid++,w,t:plain(t),ts:NOW,bl:-1,...o};MSG[m.id]=m;S.session.push(m);sess.insertAdjacentHTML('beforeend',msgHTML({...m,t}));return m}
+function typing(cb,ms=800){sess.insertAdjacentHTML('beforeend','<div class="m b dots" id="typing"><span></span><span></span><span></span></div>');toBottom();setTimeout(()=>{$('#typing')?.remove();cb();toBottom()},ms)}
+function say(t){if(S.search)exitSearch(false);
+ if(!S.session.length)sess.insertAdjacentHTML('beforeend',`<div class="ts">${NOW}</div>`);
+ add('u',t);if(S.loaded===0)pillw.hidden=false;
+ const k=intent(t);
+ if(k&&!memOn()){typing(()=>add('b',k==='mama'?MEM.mama.off:OFF));return}
+ if(k){const f=MEM[k];mark('memoria-buscando');
+  sess.insertAdjacentHTML('beforeend','<div class="m b" id="srch"><div class="mi"><i class="ring"></i><span>Revisando tus conversaciones anteriores</span></div></div>');toBottom();
+  setTimeout(()=>{$('#srch')?.remove();add('b',f.t,{ind:f.ind,x:f.x,jump:f.jump});toBottom();mark(f.h)},1600);return}
+ typing(()=>add('b',reply(t)))}
+sess.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;const box=a.closest('.acts');box.remove();
+ if(a.dataset.act==='yapear'){add('u','Yapear');typing(()=>{add('b','¡Listo! Aquí tienes tu comprobante. Si necesitas ayuda con la operación, avísame.',{x:['win','share']});mark('mama-yapeado')},900)}
+ else{add('u','Editar');typing(()=>add('b','¿Qué quieres cambiar? Puedes decirme otro monto o elegir otro contacto.'))}});
+th.addEventListener('click',e=>{const j=e.target.closest('[data-jump]');if(!j)return;const m=MSG[j.dataset.jump];ensure(m);clearHit();
+ const el=th.querySelector(`[data-id="${m.id}"]`);el.classList.add('jh');el.scrollIntoView({block:'center',behavior:'smooth'});mark('en-chat-'+m.id);setTimeout(()=>el.classList.remove('jh'),2500)});
+const toBottom=(sm)=>th.scrollTo({top:th.scrollHeight,behavior:sm?'smooth':'auto'});
+
+// Carga progresiva
+function setLoader(h,mode,ready){ld.style.height=h+'px';
+ if(mode==='pull'){const t=S.loaded>=BLOCKS.length?'Ya no hay más mensajes':ready?'Suelta para cargar':'Desliza para cargar más';
+  if(ld.dataset.t!==t){ld.dataset.t=t;ld.innerHTML=`<div class="chip">${S.loaded>=BLOCKS.length?'':I.up14}${t}</div>`}}
+ else if(mode==='load'){ld.dataset.t='';ld.innerHTML='<div class="sk r" style="width:45%"></div><div class="sk" style="width:72%"></div><div class="chip"><i class="spin"></i>Cargando</div>'}}
+function appendBlock(anim){pillw.hidden=true;const b=BLOCKS[S.loaded],h0=th.scrollHeight,t0=th.scrollTop;
+ older.insertAdjacentHTML('afterbegin',`<div class="blk${anim?' new':''}">${b.map(dayHTML).join('')}</div>`);
+ const add=th.scrollHeight-h0;th.scrollTop=t0+add;S.loaded++;
+ if(anim)requestAnimationFrame(()=>th.scrollTo({top:Math.max(0,th.scrollTop-280),behavior:'smooth'}))}
+function loadMore(){if(S.loading)return;
+ if(S.loaded>=BLOCKS.length){if(!S.ended){S.ended=true;older.insertAdjacentHTML('afterbegin','<div class="end">Este es el inicio de tu historial.<br>IApe guarda tus conversaciones de los últimos 30 días.</div>')}setLoader(0);return}
+ S.loading=true;pillw.hidden=true;th.scrollTop=0;setLoader(104,'load');
+ setTimeout(()=>{ld.classList.add('drag');setLoader(0);S.loading=false;appendBlock(true);requestAnimationFrame(()=>ld.classList.remove('drag'))},1100)}
+$('#pill').onclick=()=>{if(S.loading)return;S.loading=true;$('#pill').innerHTML='<i class="spin"></i>Cargando';$('#psk').hidden=false;
+ setTimeout(()=>{S.loading=false;appendBlock(true)},1100)};
+const pillBack=()=>{if(S.loaded===0&&S.session.length&&!S.loading)pillw.hidden=false};
+
+// Pull (touch, mouse y rueda)
+const P={on:false,y:0,d:0},K=.5,TH=56;
+const start=y=>{if(th.scrollTop<=0&&!S.loading&&!S.search){P.on=true;P.y=y;P.d=0}};
+const move=(y,e)=>{if(!P.on)return;P.d=Math.max(0,y-P.y);if(P.d>4){if(e&&e.cancelable)e.preventDefault();pillw.hidden=true;ld.classList.add('drag');setLoader(Math.min(P.d*K,96),'pull',P.d*K>=TH)}};
+const end=()=>{if(!P.on)return;P.on=false;ld.classList.remove('drag');if(P.d*K>=TH)loadMore();else{setLoader(0);pillBack()}};
+th.addEventListener('touchstart',e=>start(e.touches[0].clientY),{passive:true});
+th.addEventListener('touchmove',e=>move(e.touches[0].clientY,e),{passive:false});
+th.addEventListener('touchend',end);
+th.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)start(e.clientY)});
+addEventListener('pointermove',e=>{if(e.pointerType==='mouse')move(e.clientY,e)});
+addEventListener('pointerup',end);
+let wa=0,wt;
+th.addEventListener('wheel',e=>{if(th.scrollTop>0||e.deltaY>=0||S.loading||S.search)return;wa+=-e.deltaY;pillw.hidden=true;ld.classList.add('drag');setLoader(Math.min(wa*.3,96),'pull',wa*.3>=TH);
+ clearTimeout(wt);wt=setTimeout(()=>{ld.classList.remove('drag');if(wa*.3>=TH)loadMore();else{setLoader(0);pillBack()}wa=0},220)},{passive:true});
+th.addEventListener('scroll',()=>{fab.hidden=th.scrollHeight-th.scrollTop-th.clientHeight<220});
+fab.onclick=()=>toBottom(true);
+th.addEventListener('click',()=>{if(document.activeElement?.matches('.in'))document.activeElement.blur()});
+
+// Menú
+const closeMenu=()=>{$('#mn').hidden=true;$('#scrim').hidden=true};
+$('#more').onclick=()=>{const o=$('#mn').hidden;$('#mn').hidden=!o;$('#scrim').hidden=!o};
+$('#scrim').onclick=closeMenu;
+$('#goS').onclick=()=>{if(S.search)exitSearch(false);show('search')};
+$('#goM').onclick=()=>show('mem');
+
+// Buscar
+function corpus(){const out=[...S.session].reverse();BLOCKS.forEach(days=>{for(let i=days.length-1;i>=0;i--){const ms=days[i].msgs;for(let j=ms.length-1;j>=0;j--)out.push(ms[j])}});return out}
+function snippet(t,q){const nt=norm(t),nq=norm(q),i=nt.indexOf(nq);let a=Math.max(0,i-24),b=Math.min(t.length,i+nq.length+34);
+ if(a>0){const s=t.indexOf(' ',a);if(s>-1&&s<i)a=s+1}
+ return (a>0?'…':'')+esc(t.slice(a,i))+'<b>'+esc(t.slice(i,i+nq.length))+'</b>'+esc(t.slice(i+nq.length,b))+(b<t.length?'…':'')}
+function marks(t,q){const nt=norm(t),nq=norm(q);let o='',p=0,i;while(nq&&(i=nt.indexOf(nq,p))>-1){o+=esc(t.slice(p,i))+'<mark>'+esc(t.slice(i,i+nq.length))+'</mark>';p=i+nq.length}return o+esc(t.slice(p))}
+let RES=[];
+function renderSearch(){const q=$('#sin').value.trim(),body=$('#sbody');$('#sx').hidden=!q;
+ if(q.length<2){body.innerHTML=S.recents.length?'<p class="lab">Búsquedas recientes</p>'+S.recents.map((r,i)=>`<div class="rr"><button class="rt" data-r="${i}">${esc(r)}</button><button class="ib" data-del="${i}" aria-label="Eliminar ${esc(r)}">${I.x}</button></div>`).join(''):'<div class="emp">Aquí verás tus búsquedas recientes.</div>';return}
+ RES=corpus().filter(m=>norm(plain(m.t)).includes(norm(q)));if(RES.length)mark('resultados');
+ body.innerHTML=RES.length?`<p class="lab">${RES.length} resultado${RES.length===1?'':'s'}</p>`+RES.map((m,i)=>`<button class="res" data-i="${i}"><div class="h">${m.w==='u'?'Tú':'IApe'} · ${esc(m.ts)}</div><div class="s">${snippet(plain(m.t),q)}</div></button>`).join('')
+  :`<div class="emp">No encontramos mensajes con “${esc(q)}”.<br>Buscamos en tus conversaciones de los últimos 30 días.</div>`}
+$('#sbody').addEventListener('pointerdown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('#sbody').addEventListener('click',e=>{const r=e.target.closest('[data-r]'),d=e.target.closest('[data-del]'),x=e.target.closest('.res');
+ if(d){S.recents.splice(+d.dataset.del,1);renderSearch()}
+ else if(r){$('#sin').value=S.recents[+r.dataset.r];renderSearch()}
+ else if(x)openResult(+x.dataset.i,$('#sin').value.trim())});
+$('#sx').addEventListener('pointerdown',e=>e.preventDefault());
+$('#sx').onclick=()=>{$('#sin').value='';renderSearch()};
+
+function ensure(m){while(m.bl>=0&&S.loaded<=m.bl)appendBlock(false)}
+function openResult(i,q){S.recents=[q,...S.recents.filter(r=>norm(r)!==norm(q))].slice(0,5);
+ S.search={list:RES.slice(),i,q};mark('en-chat-'+RES[i].id);show('chat');$('#cir').style.display='none';$('#sn').classList.add('on');focusHit()}
+function clearHit(){th.querySelectorAll('.hit').forEach(el=>{el.classList.remove('hit');el.querySelector('.tx').innerHTML=rich(MSG[el.dataset.id].t)})}
+function focusHit(){const {list,i,q}=S.search,m=list[i];ensure(m);clearHit();
+ const el=th.querySelector(`[data-id="${m.id}"]`);el.classList.add('hit');el.querySelector('.tx').innerHTML=marks(plain(m.t),q);
+ el.scrollIntoView({block:'center',behavior:'smooth'});
+ $('#snq').textContent=`“${q}”`;$('#snc').textContent=`${i+1} de ${list.length}`;$('#snu').disabled=i>=list.length-1;$('#snd').disabled=i<=0}
+function exitSearch(scroll){clearHit();S.search=null;$('#sn').classList.remove('on');$('#cir').style.display='';if(scroll)toBottom(true)}
+$('#snu').onclick=()=>{S.search.i++;focusHit()};
+$('#snd').onclick=()=>{S.search.i--;focusHit()};
+$('#snx').onclick=()=>exitSearch(true);
+
+// Memoria
+document.querySelectorAll('.tg').forEach(t=>t.onclick=()=>{const on=t.getAttribute('aria-checked')!=='true';t.setAttribute('aria-checked',on);
+ if(t.id==='tg1'){mark(on?'memoria-activada':'memoria-desactivada')}
+ if(t.id==='tg1')toast(on?'IApe volverá a usar tus conversaciones anteriores':'IApe ya no usará tus conversaciones anteriores. Tu historial se mantiene.');
+ else toast(on?'IApe recordará datos útiles':'IApe dejará de recordar datos útiles')});
+
+}
+</script>
+</body>
+</html>
